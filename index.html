@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>So'z Qidirish — CRM Atamalar</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7c3aed;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --found: #00ff88;
+    --cell-size: 38px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    animation: pulse-border 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,212,255,0); }
+    50% { box-shadow: 0 0 12px 2px rgba(0,212,255,0.3); }
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 8vw, 96px);
+    letter-spacing: 4px;
+    line-height: 0.9;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  .game-layout {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 40px;
+    align-items: start;
+  }
+
+  @media (max-width: 768px) {
+    .game-layout { grid-template-columns: 1fr; }
+  }
+
+  /* GRID */
+  .grid-wrapper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .grid-wrapper::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .grid-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  #timer {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  #grid {
+    display: inline-grid;
+    gap: 2px;
+    user-select: none;
+    cursor: crosshair;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    transition: all 0.1s;
+    border-radius: 2px;
+    position: relative;
+  }
+
+  .cell.selected {
+    background: rgba(0,212,255,0.2);
+    border-color: var(--accent);
+    color: #fff;
+    z-index: 2;
+  }
+
+  .cell.found-0  { background: rgba(0,255,136,0.18); border-color: #00ff88; color: #00ff88; }
+  .cell.found-1  { background: rgba(0,212,255,0.18); border-color: var(--accent); color: var(--accent); }
+  .cell.found-2  { background: rgba(255,107,53,0.18); border-color: var(--accent2); color: var(--accent2); }
+  .cell.found-3  { background: rgba(124,58,237,0.18); border-color: var(--accent3); color: #a78bfa; }
+  .cell.found-4  { background: rgba(236,72,153,0.18); border-color: #ec4899; color: #f9a8d4; }
+  .cell.found-5  { background: rgba(251,191,36,0.18); border-color: #fbbf24; color: #fde68a; }
+  .cell.found-6  { background: rgba(16,185,129,0.18); border-color: #10b981; color: #6ee7b7; }
+  .cell.found-7  { background: rgba(59,130,246,0.18); border-color: #3b82f6; color: #93c5fd; }
+  .cell.found-8  { background: rgba(239,68,68,0.18); border-color: #ef4444; color: #fca5a5; }
+  .cell.found-9  { background: rgba(245,158,11,0.18); border-color: #f59e0b; color: #fcd34d; }
+  .cell.found-10 { background: rgba(99,102,241,0.18); border-color: #6366f1; color: #c7d2fe; }
+  .cell.found-11 { background: rgba(20,184,166,0.18); border-color: #14b8a6; color: #99f6e4; }
+  .cell.found-12 { background: rgba(244,63,94,0.18); border-color: #f43f5e; color: #fda4af; }
+  .cell.found-13 { background: rgba(168,85,247,0.18); border-color: #a855f7; color: #d8b4fe; }
+  .cell.found-14 { background: rgba(34,197,94,0.18); border-color: #22c55e; color: #86efac; }
+  .cell.found-15 { background: rgba(249,115,22,0.18); border-color: #f97316; color: #fdba74; }
+  .cell.found-16 { background: rgba(6,182,212,0.18); border-color: #06b6d4; color: #a5f3fc; }
+  .cell.found-17 { background: rgba(132,204,22,0.18); border-color: #84cc16; color: #d9f99d; }
+  .cell.found-18 { background: rgba(217,70,239,0.18); border-color: #d946ef; color: #f0abfc; }
+  .cell.found-19 { background: rgba(234,179,8,0.18); border-color: #eab308; color: #fef08a; }
+
+  .cell:hover:not(.found-0):not(.found-1):not(.found-2):not(.found-3):not(.found-4):not(.found-5):not(.found-6):not(.found-7):not(.found-8):not(.found-9):not(.found-10):not(.found-11):not(.found-12):not(.found-13):not(.found-14):not(.found-15):not(.found-16):not(.found-17):not(.found-18):not(.found-19) {
+    background: rgba(255,255,255,0.06);
+  }
+
+  /* WORD LIST */
+  .word-list {
+    min-width: 220px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+  }
+
+  .panel-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  #word-list {
+    list-style: none;
+  }
+
+  #word-list li {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    padding: 7px 10px;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+
+  #word-list li .num {
+    font-size: 9px;
+    color: var(--border);
+    min-width: 18px;
+  }
+
+  #word-list li.found {
+    color: var(--found);
+    border-color: rgba(0,255,136,0.2);
+    background: rgba(0,255,136,0.05);
+    text-decoration: line-through;
+    text-decoration-color: rgba(0,255,136,0.5);
+  }
+
+  #word-list li.found .num {
+    color: var(--found);
+  }
+
+  /* Stats */
+  .stats-panel {
+    margin-top: 16px;
+  }
+
+  .stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .stat:last-child { border-bottom: none; }
+
+  .stat-label { color: var(--muted); font-size: 12px; letter-spacing: 1px; }
+  .stat-val {
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    font-size: 16px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin-top: 16px;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* Win overlay */
+  #win-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,14,26,0.95);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  #win-overlay.show { display: flex; }
+
+  .win-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, var(--found), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: glow 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    from { filter: drop-shadow(0 0 10px rgba(0,255,136,0.5)); }
+    to   { filter: drop-shadow(0 0 30px rgba(0,212,255,0.8)); }
+  }
+
+  .win-stats {
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    margin: 16px 0 32px;
+    font-size: 14px;
+    line-height: 2;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 14px 36px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* Direction hint */
+  .directions {
+    margin-top: 16px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.8;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .dir-badge {
+    display: inline-block;
+    background: var(--border);
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 9px;
+    margin: 1px;
+    color: var(--text);
+  }
+
+  @keyframes found-flash {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  .flash { animation: found-flash 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div id="win-overlay">
+  <div class="win-title">BARAKALLA!</div>
+  <div class="win-stats" id="win-stats"></div>
+  <button class="btn" onclick="initGame()">QAYTA O'YNASH</button>
+</div>
+
+<div class="container">
+  <header>
+    <div class="tag">CRM · SAVDO · BIZNES</div>
+    <h1>SO'Z QIDIRISH</h1>
+    <p class="subtitle">20 ta atamani topib belgila &mdash; gorizontal, vertikal, diagonal</p>
+  </header>
+
+  <div class="game-layout">
+    <div>
+      <div class="grid-wrapper">
+        <div class="grid-header">
+          <span class="grid-title">// HARFLAR PANELI</span>
+          <span id="timer">00:00</span>
+        </div>
+        <div id="grid"></div>
+      </div>
+    </div>
+
+    <div class="word-list">
+      <div class="panel">
+        <div class="panel-title">// SO'ZLAR RO'YXATI</div>
+        <ul id="word-list"></ul>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>PROGRESS</span>
+            <span id="progress-txt">0 / 20</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="panel stats-panel" style="margin-top:16px;">
+        <div class="panel-title">// STATISTIKA</div>
+        <div class="stat">
+          <span class="stat-label">TOPILDI</span>
+          <span class="stat-val" id="found-count">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">QOLDI</span>
+          <span class="stat-val" id="remain-count">20</span>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <div class="panel-title">// YO'NALISHLAR</div>
+        <div class="directions">
+          <span class="dir-badge">→</span> O'ng
+          <span class="dir-badge">←</span> Chap
+          <span class="dir-badge">↓</span> Past
+          <span class="dir-badge">↑</span> Yuqori
+          <span class="dir-badge">↘</span> Diagonal
+          <span class="dir-badge">↗</span> Diagonal
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORDS = [
+  "LEAD","BITIM","CRM","VORONKA","KONVERSIYA",
+  "MUZOKARA","SEGMENT","SEGMENTATSIYA","MIJOZ","SAVDO",
+  "ANALITIKA","INTEGRATSIYA","AVTOMATIZATSIYA","MONITORING","PROGNOZ",
+  "STRATEGIYA","BAZA","MALUMOT","XIZMAT","SODIQLIK"
+];
+
+const DISPLAY_WORDS = [
+  "LEAD","BITIM","CRM","VORONKA","KONVERSIYA",
+  "MUZOKARA","SEGMENT","SEGMENTATSIYA","MIJOZ","SAVDO",
+  "ANALITIKA","INTEGRATSIYA","AVTOMATIZATSIYA","MONITORING","PROGNOZ",
+  "STRATEGIYA","BAZA","MA'LUMOT","XIZMAT","SODIQLIK"
+];
+
+const GRID_SIZE = 22;
+const DIRECTIONS = [
+  [0,1],[0,-1],[1,0],[-1,0],
+  [1,1],[1,-1],[-1,1],[-1,-1]
+];
+
+let grid = [], placedWords = [], foundWords = new Set();
+let selecting = false, startCell = null, currentSelection = [];
+let timerInterval, seconds = 0;
+
+function initGame() {
+  foundWords.clear();
+  seconds = 0;
+  clearInterval(timerInterval);
+  document.getElementById('win-overlay').classList.remove('show');
+
+  grid = Array.from({length: GRID_SIZE}, () => Array(GRID_SIZE).fill(''));
+  placedWords = [];
+
+  // Place all words
+  const shuffled = [...WORDS].sort(() => Math.random() - 0.5);
+  shuffled.forEach((word, idx) => placeWord(word, idx));
+
+  // Fill remaining
+  const ALPHA = 'ABCDEFGHIJKLMNOPRSTUVXYZ';
+  for(let r=0;r<GRID_SIZE;r++)
+    for(let c=0;c<GRID_SIZE;c++)
+      if(!grid[r][c]) grid[r][c] = ALPHA[Math.floor(Math.random()*ALPHA.length)];
+
+  renderGrid();
+  renderWordList();
+  updateStats();
+
+  timerInterval = setInterval(() => {
+    seconds++;
+    const m = String(Math.floor(seconds/60)).padStart(2,'0');
+    const s = String(seconds%60).padStart(2,'0');
+    document.getElementById('timer').textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function placeWord(word, idx) {
+  let attempts = 0;
+  while(attempts < 500) {
+    const dir = DIRECTIONS[Math.floor(Math.random()*DIRECTIONS.length)];
+    const [dr, dc] = dir;
+    const r = Math.floor(Math.random()*GRID_SIZE);
+    const c = Math.floor(Math.random()*GRID_SIZE);
+
+    if(canPlace(word, r, c, dr, dc)) {
+      const cells = [];
+      for(let i=0;i<word.length;i++) {
+        grid[r+dr*i][c+dc*i] = word[i];
+        cells.push([r+dr*i, c+dc*i]);
+      }
+      placedWords.push({word, cells, idx: WORDS.indexOf(word)});
+      return true;
+    }
+    attempts++;
+  }
+  return false;
+}
+
+function canPlace(word, r, c, dr, dc) {
+  for(let i=0;i<word.length;i++) {
+    const nr=r+dr*i, nc=c+dc*i;
+    if(nr<0||nr>=GRID_SIZE||nc<0||nc>=GRID_SIZE) return false;
+    if(grid[nr][nc] && grid[nr][nc]!==word[i]) return false;
+  }
+  return true;
+}
+
+function renderGrid() {
+  const gridEl = document.getElementById('grid');
+  gridEl.style.gridTemplateColumns = `repeat(${GRID_SIZE}, var(--cell-size))`;
+  gridEl.innerHTML = '';
+
+  for(let r=0;r<GRID_SIZE;r++) {
+    for(let c=0;c<GRID_SIZE;c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = grid[r][c];
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+
+      cell.addEventListener('mousedown', e => { e.preventDefault(); startSelect(r,c); });
+      cell.addEventListener('mouseover', () => { if(selecting) extendSelect(r,c); });
+      cell.addEventListener('mouseup', () => endSelect());
+
+      cell.addEventListener('touchstart', e => { e.preventDefault(); startSelect(r,c); }, {passive:false});
+      cell.addEventListener('touchmove', e => {
+        e.preventDefault();
+        const t = e.touches[0];
+        const el = document.elementFromPoint(t.clientX, t.clientY);
+        if(el && el.classList.contains('cell')) extendSelect(+el.dataset.r, +el.dataset.c);
+      }, {passive:false});
+      cell.addEventListener('touchend', () => endSelect());
+
+      gridEl.appendChild(cell);
+    }
+  }
+}
+
+function getCell(r, c) {
+  return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+}
+
+function startSelect(r, c) {
+  selecting = true;
+  startCell = [r, c];
+  currentSelection = [[r,c]];
+  clearHighlight();
+  getCell(r,c).classList.add('selected');
+}
+
+function extendSelect(r, c) {
+  if(!selecting) return;
+  const [sr, sc] = startCell;
+  const dr = r - sr, dc = c - sc;
+
+  let dir = null;
+  if(dr===0 && dc!==0) dir=[0, dc>0?1:-1];
+  else if(dc===0 && dr!==0) dir=[dr>0?1:-1, 0];
+  else if(Math.abs(dr)===Math.abs(dc)) dir=[dr>0?1:-1, dc>0?1:-1];
+  else return;
+
+  const len = Math.max(Math.abs(dr), Math.abs(dc)) + 1;
+  const cells = [];
+  for(let i=0;i<len;i++) cells.push([sr+dir[0]*i, sc+dir[1]*i]);
+
+  clearHighlight();
+  cells.forEach(([cr,cc]) => {
+    const el = getCell(cr, cc);
+    if(el) el.classList.add('selected');
+  });
+  currentSelection = cells;
+}
+
+function clearHighlight() {
+  document.querySelectorAll('.cell.selected').forEach(el => el.classList.remove('selected'));
+}
+
+function endSelect() {
+  if(!selecting) return;
+  selecting = false;
+
+  const selected = currentSelection.map(([r,c]) => grid[r][c]).join('');
+  const selectedRev = selected.split('').reverse().join('');
+
+  placedWords.forEach(pw => {
+    if(foundWords.has(pw.word)) return;
+    if(selected === pw.word || selectedRev === pw.word) {
+      foundWords.add(pw.word);
+      const colorIdx = pw.idx;
+      pw.cells.forEach(([r,c]) => {
+        const el = getCell(r,c);
+        if(el) {
+          el.className = `cell found-${colorIdx} flash`;
+          setTimeout(() => el.classList.remove('flash'), 300);
+        }
+      });
+      // Mark word list
+      const li = document.querySelector(`#word-list li[data-word="${pw.word}"]`);
+      if(li) li.classList.add('found');
+
+      updateStats();
+      if(foundWords.size === WORDS.length) {
+        setTimeout(showWin, 600);
+      }
+    }
+  });
+
+  clearHighlight();
+}
+
+function renderWordList() {
+  const ul = document.getElementById('word-list');
+  ul.innerHTML = '';
+  WORDS.forEach((w, i) => {
+    const li = document.createElement('li');
+    li.dataset.word = w;
+    li.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span>${DISPLAY_WORDS[i]}`;
+    ul.appendChild(li);
+  });
+}
+
+function updateStats() {
+  const found = foundWords.size;
+  const total = WORDS.length;
+  document.getElementById('found-count').textContent = found;
+  document.getElementById('remain-count').textContent = total - found;
+  document.getElementById('progress-txt').textContent = `${found} / ${total}`;
+  document.getElementById('progress-fill').style.width = `${(found/total)*100}%`;
+}
+
+function showWin() {
+  clearInterval(timerInterval);
+  const m = String(Math.floor(seconds/60)).padStart(2,'0');
+  const s = String(seconds%60).padStart(2,'0');
+  document.getElementById('win-stats').innerHTML =
+    `Vaqt: ${m}:${s}<br>Barcha 20 ta so'z topildi!`;
+  document.getElementById('win-overlay').classList.add('show');
+}
+
+// Cancel selection on mouse up anywhere
+document.addEventListener('mouseup', () => { if(selecting) endSelect(); });
+
+initGame();
+</script>
+</body>
+</html>
